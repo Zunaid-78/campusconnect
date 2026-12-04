@@ -35,6 +35,9 @@ export class EventService {
     if (!isOwnerOrAdmin(actor, event.organizerId)) throw new ForbiddenError("Only the organizer or an admin can edit this event");
     if (event.status === "CANCELLED") throw new ConflictError("Cancelled events cannot be edited");
     validate(input, this.now());
+    const registered = await this.registrations.countActive(id);
+    if (input.capacity < registered)
+      throw new ConflictError(`Capacity cannot be lower than current registrations (${registered})`);
     return this.events.update(id, input);
   }
 
