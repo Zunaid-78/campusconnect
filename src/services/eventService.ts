@@ -35,6 +35,7 @@ export class EventService {
     if (!isOwnerOrAdmin(actor, event.organizerId)) throw new ForbiddenError("Only the organizer or an admin can edit this event");
     if (event.status === "CANCELLED") throw new ConflictError("Cancelled events cannot be edited");
     validate(input, this.now());
+    await this.assertCapacityNotBelowRegistrations(id, input.capacity);
     return this.events.update(id, input);
   }
 
@@ -67,5 +68,11 @@ export class EventService {
     const e = await this.events.findById(id);
     if (!e) throw new NotFoundError("Event not found");
     return e;
+  }
+
+  private async assertCapacityNotBelowRegistrations(eventId: string, capacity: number): Promise<void> {
+    const registered = await this.registrations.countActive(eventId);
+    if (capacity < registered)
+      throw new ConflictError("Capacity cannot be lower than current registrations ("+ registered+")");
   }
 }

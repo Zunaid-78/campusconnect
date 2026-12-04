@@ -48,6 +48,19 @@ describe("EventService", () => {
       events.findById.mockResolvedValue(null);
       await expect(svc.update(organizer, "x", input)).rejects.toThrow(/not found/);
     });
+    it("rejects lowering capacity below current registrations", async () => {
+      events.findById.mockResolvedValue(makeEvent({ status: "PUBLISHED" }));
+      regs.countActive.mockResolvedValue(10);
+      await expect(svc.update(organizer, "e1", { ...input, capacity: 5 })).rejects.toThrow(/lower than current registrations/);
+      expect(events.update).not.toHaveBeenCalled();
+    });
+    it("allows capacity equal to current registrations", async () => {
+      events.findById.mockResolvedValue(makeEvent({ status: "PUBLISHED" }));
+      regs.countActive.mockResolvedValue(5);
+      events.update.mockResolvedValue(makeEvent({ capacity: 5 }));
+      await svc.update(organizer, "e1", { ...input, capacity: 5 });
+      expect(events.update).toHaveBeenCalled();
+    });
   });
 
   describe("publish / cancel", () => {
