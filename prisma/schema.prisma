@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  ORGANIZER
+  ADMIN
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+
+enum VenueType {
+  CLASSROOM
+  AUDITORIUM
+  SEMINAR_ROOM
+}
+
+enum BookingStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum RegistrationStatus {
+  REGISTERED
+  CANCELLED
+}
+
+model User {
+  id            String         @id @default(cuid())
+  name          String
+  email         String         @unique
+  phone         String?
+  passwordHash  String
+  role          Role           @default(STUDENT)
+  createdAt     DateTime       @default(now())
+  events        Event[]
+  bookings      Booking[]      @relation("requester")
+  registrations Registration[]
+  notifications Notification[]
+}
+
+model Venue {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  type      VenueType
+  capacity  Int
+  location  String
+  events    Event[]
+  bookings  Booking[]
+}
+
+model Event {
+  id            String         @id @default(cuid())
+  title         String
+  description   String
+  startsAt      DateTime
+  endsAt        DateTime
+  capacity      Int
+  status        EventStatus    @default(DRAFT)
+  organizerId   String
+  organizer     User           @relation(fields: [organizerId], references: [id])
+  venueId       String?
+  venue         Venue?         @relation(fields: [venueId], references: [id])
+  bookings      Booking[]
+  registrations Registration[]
+  createdAt     DateTime       @default(now())
+}
+
+model Booking {
+  id            String        @id @default(cuid())
+  eventId       String
+  event         Event         @relation(fields: [eventId], references: [id])
+  venueId       String
+  venue         Venue         @relation(fields: [venueId], references: [id])
+  requestedById String
+  requestedBy   User          @relation("requester", fields: [requestedById], references: [id])
+  startsAt      DateTime
+  endsAt        DateTime
+  status        BookingStatus @default(PENDING)
+  reason        String?
+  createdAt     DateTime      @default(now())
+
+  @@index([venueId, startsAt, endsAt])
+}
+
+model Registration {
+  id        String             @id @default(cuid())
+  eventId   String
+  event     Event              @relation(fields: [eventId], references: [id])
+  userId    String
+  user      User               @relation(fields: [userId], references: [id])
+  status    RegistrationStatus @default(REGISTERED)
+  attended  Boolean            @default(false)
+  createdAt DateTime           @default(now())
+
+  @@unique([eventId, userId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
