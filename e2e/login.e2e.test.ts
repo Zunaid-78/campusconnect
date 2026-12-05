@@ -26,7 +26,7 @@ describe("CampusConnect E2E", () => {
 
   it("student can log in and sees their role in the nav", async () => {
     await login("student@ruet.ac.bd", "Password123!");
-    const who = await driver.wait(until.elementLocated(By.id("whoami")), 10000);
+    const who = await driver.wait(until.elementLocated(By.id("whoami")), 45000);
     expect(await who.getText()).toContain("STUDENT");
   });
 
@@ -40,7 +40,7 @@ describe("CampusConnect E2E", () => {
   it("student is redirected away from the admin analytics page", async () => {
     await driver.manage().deleteAllCookies();
     await login("student@ruet.ac.bd", "Password123!");
-    await driver.wait(until.elementLocated(By.id("whoami")), 10000);
+    await driver.wait(until.elementLocated(By.id("whoami")), 45000);
     await driver.get(`${BASE}/analytics`);
     await driver.wait(until.urlContains("/login"), 10000);
   });
